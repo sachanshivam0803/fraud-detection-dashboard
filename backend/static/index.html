@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Sentinel // ML Fraud Detection Terminal</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+    
+    <!-- CSS Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Apache ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-dark text-light">
+    <!-- Main Dashboard Container -->
+    <div class="dashboard-wrapper">
+        
+        <!-- Header Section -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <div class="logo-area">
+                    <i data-lucide="shield-alert" class="logo-icon text-accent-red animate-pulse"></i>
+                    <div class="title-meta">
+                        <h1>APEX SENTINEL</h1>
+                        <span class="sub-title">REAL-TIME ML FRAUD DETECTION ENGINE</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <!-- System Status Stats -->
+                <div class="status-pill-container">
+                    <span class="status-indicator online"></span>
+                    <span class="status-label">SYS_STATUS: ACTIVE</span>
+                </div>
+                
+                <div class="header-info-box">
+                    <span class="info-label">DATASET:</span>
+                    <span id="dataset-source-indicator" class="info-val">Loading...</span>
+                </div>
+
+                <div class="header-info-box">
+                    <span class="info-label">MODEL:</span>
+                    <span class="info-val text-accent-green">TENSORFLOW_DNN_V1</span>
+                </div>
+
+                <button id="btn-retrain" class="btn btn-secondary flex-center gap-2">
+                    <i data-lucide="refresh-cw" class="icon-sm"></i>
+                    <span>Retrain Model</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="dashboard-tabs">
+            <button class="tab-btn active" data-tab="live-feed-tab">
+                <i data-lucide="activity" class="icon-md"></i>
+                <span>Real-time Live Feed</span>
+                <span class="badge badge-red animate-pulse" id="alert-counter" style="display:none;">0</span>
+            </button>
+            <button class="tab-btn" data-tab="sandbox-tab">
+                <i data-lucide="sliders" class="icon-md"></i>
+                <span>Model Feature Sandbox</span>
+            </button>
+            <button class="tab-btn" data-tab="analytics-tab">
+                <i data-lucide="bar-chart-3" class="icon-md"></i>
+                <span>Analytics Terminal</span>
+            </button>
+            <button class="tab-btn" data-tab="inspector-tab">
+                <i data-lucide="database" class="icon-md"></i>
+                <span>Transaction Log</span>
+            </button>
+        </nav>
+
+        <!-- Main Dashboard Viewport -->
+        <main class="dashboard-viewport">
+            
+            <!-- TAB 1: Live Feed -->
+            <section id="live-feed-tab" class="tab-content active-tab">
+                <div class="live-feed-layout">
+                    <div class="live-feed-header-bar">
+                        <div class="feed-title-block">
+                            <h2>INCOMING REAL-TIME TRANSACTION INGESTION</h2>
+                            <p class="section-desc text-muted">Simulates live incoming transactions evaluated against the active ML model.</p>
+                        </div>
+                        <div class="feed-controls">
+                            <button id="btn-toggle-simulation" class="btn btn-primary flex-center gap-2">
+                                <i data-lucide="play" class="icon-sm"></i>
+                                <span>Start Ingest Stream</span>
+                            </button>
+                            <button id="btn-trigger-single" class="btn btn-secondary flex-center gap-2">
+                                <i data-lucide="plus" class="icon-sm"></i>
+                                <span>Inject Transaction</span>
+                            </button>
+                            <button id="btn-clear-feed" class="btn btn-ghost flex-center gap-2">
+                                <i data-lucide="trash-2" class="icon-sm"></i>
+                                <span>Clear Feed</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Stream Output Area -->
+                    <div class="feed-grid">
+                        <div class="feed-card-list-wrapper">
+                            <div class="feed-status-banner flex-between">
+                                <span class="text-sm font-mono text-muted">STREAM: <span id="stream-status-text" class="text-accent-red">PAUSED</span></span>
+                                <span class="text-sm font-mono text-muted">TOTAL EVALUATED: <span id="total-stream-count">0</span></span>
+                            </div>
+                            <div id="live-transaction-feed" class="live-feed-list scrollable">
+                                <div class="feed-placeholder flex-center-col">
+                                    <i data-lucide="inbox" class="icon-lg text-muted mb-3"></i>
+                                    <p>Live stream idle. Click "Start Ingest Stream" to begin monitoring.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Feed Stats Sidepanel -->
+                        <div class="feed-stats-side">
+                            <div class="card card-dark">
+                                <h3>REAL-TIME RISK METRICS</h3>
+                                <div class="stat-group mt-4">
+                                    <div class="kpi-mini flex-between">
+                                        <span class="text-muted">Ingestion Rate</span>
+                                        <span class="font-mono text-accent-green">1.5 tx/sec</span>
+                                    </div>
+                                    <div class="kpi-mini flex-between mt-3">
+                                        <span class="text-muted">Average Fraud Score</span>
+                                        <span id="avg-fraud-score" class="font-mono">0.00%</span>
+                                    </div>
+                                    <div class="kpi-mini flex-between mt-3">
+                                        <span class="text-muted">Flagged Cases</span>
+                                        <span id="flagged-count" class="font-mono text-accent-red">0</span>
+                                    </div>
+                                </div>
+                                <div class="chart-container-mini mt-4">
+                                    <div id="live-risk-gauge" style="width: 100%; height: 160px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: Model Sandbox -->
+            <section id="sandbox-tab" class="tab-content">
+                <div class="sandbox-grid">
+                    
+                    <!-- Sandbox Controls (Left Panel) -->
+                    <div class="sandbox-controls-card card card-dark scrollable">
+                        <div class="flex-between border-b pb-3 mb-4">
+                            <div>
+                                <h2>MODEL INTERACTIVE SANDBOX</h2>
+                                <p class="section-desc text-muted">Directly manipulate transaction features to evaluate model behavior.</p>
+                            </div>
+                            <button id="btn-reset-sliders" class="btn btn-ghost btn-sm flex-center gap-1">
+                                <i data-lucide="rotate-ccw" class="icon-xs"></i>
+                                <span>Reset Inputs</span>
+                            </button>
+                        </div>
+                        
+                        <!-- Core Features Inputs -->
+                        <div class="input-category-section mb-4">
+                            <h3 class="category-heading">Core Metadata</h3>
+                            <div class="grid-cols-2 gap-3 mt-2">
+                                <div class="input-field">
+                                    <label for="input-amount">Transaction Amount (USD)</label>
+                                    <input type="number" id="input-amount" value="88.0" min="0.0" max="25000.0" step="0.5">
+                                </div>
+                                <div class="input-field">
+                                    <label for="input-time">Time Elapsed (Seconds)</label>
+                                    <input type="number" id="input-time" value="86400" min="0" max="172800" step="1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PCA Feature Sliders -->
+                        <div class="input-category-section">
+                            <h3 class="category-heading flex-between">
+                                <span>Engineered PCA Features (V1 - V28)</span>
+                                <span class="badge badge-zinc">Scale: -5.0 to +5.0</span>
+                            </h3>
+                            
+                            <div class="feature-tabs-container mt-3">
+                                <div class="feature-sub-tabs">
+                                    <button class="sub-tab-btn active" data-subtab="behavior">Behavior Anomaly</button>
+                                    <button class="sub-tab-btn" data-subtab="device">Device & IP</button>
+                                    <button class="sub-tab-btn" data-subtab="location">Location & ID</button>
+                                    <button class="sub-tab-btn" data-subtab="velocity">Attempt Velocity</button>
+                                </div>
+                                
+                                <div class="sub-tab-content active-subtab" id="subtab-behavior">
+                                    <div class="sliders-list" id="sliders-behavior-list">
+                                        <!-- Dynamically generated sliders -->
+                                    </div>
+                                </div>
+                                <div class="sub-tab-content" id="subtab-device">
+                                    <div class="sliders-list" id="sliders-device-list">
+                                        <!-- Dynamically generated sliders -->
+                                    </div>
+                                </div>
+                                <div class="sub-tab-content" id="subtab-location">
+                                    <div class="sliders-list" id="sliders-location-list">
+                                        <!-- Dynamically generated sliders -->
+                                    </div>
+                                </div>
+                                <div class="sub-tab-content" id="subtab-velocity">
+                                    <div class="sliders-list" id="sliders-velocity-list">
+                                        <!-- Dynamically generated sliders -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Results (Right Panel) -->
+                    <div class="sandbox-results-panel flex-col gap-4">
+                        <!-- Risk Score Output -->
+                        <div class="card card-dark flex-col flex-center py-5">
+                            <h3 class="text-muted text-sm font-semibold uppercase tracking-wider mb-2">Evaluated Fraud Risk Score</h3>
+                            <div class="score-display">
+                                <span id="sandbox-probability-text" class="text-accent-green">0.00%</span>
+                            </div>
+                            <div class="sandbox-risk-badge mt-3" id="sandbox-risk-badge-level">
+                                LOW RISK
+                            </div>
+                            <div class="progress-bar-container mt-4 w-2/3">
+                                <div class="progress-bar-track bg-dark-layer">
+                                    <div class="progress-bar-fill bg-accent-green" id="sandbox-probability-fill" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Top Contributing Features -->
+                        <div class="card card-dark flex-1 flex-col">
+                            <h3>TOP 5 RISK CONTRIBUTORS</h3>
+                            <p class="section-desc text-muted mb-4">Features pushing the decision towards fraud (positive influence) or benign (negative influence).</p>
+                            
+                            <div id="sandbox-contributors-list" class="flex-col gap-3 flex-1 justify-center">
+                                <!-- Dynamically populated contributors -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- TAB 3: Analytics Terminal -->
+            <section id="analytics-tab" class="tab-content">
+                <div class="analytics-layout scrollable">
+                    <div class="flex-between border-b pb-3 mb-4">
+                        <div>
+                            <h2>MODEL METRICS & ANALYSIS TERMINAL</h2>
+                            <p class="section-desc text-muted">Evaluation metrics computed on test datasets with balanced oversampling.</p>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards Grid -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">MODEL ACCURACY</span>
+                            <span class="kpi-val" id="metrics-accuracy">--</span>
+                            <span class="kpi-meta text-accent-green">General Correctness</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">PRECISION</span>
+                            <span class="kpi-val text-accent-blue" id="metrics-precision">--</span>
+                            <span class="kpi-meta text-muted">Low False Positives</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">RECALL</span>
+                            <span class="kpi-val text-accent-yellow" id="metrics-recall">--</span>
+                            <span class="kpi-meta text-muted">High Fraud Capture</span>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">F1-SCORE</span>
+                            <span class="kpi-val text-accent-red" id="metrics-f1">--</span>
+                            <span class="kpi-meta text-muted">Balanced Metric</span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Charts Section -->
+                    <div class="charts-layout-grid mt-4">
+                        
+                        <!-- Feature Importance Chart -->
+                        <div class="card card-dark">
+                            <h3>FEATURE IMPORTANCE DISTRIBUTION</h3>
+                            <p class="section-desc text-muted mb-4">Relative weight magnitudes in the trained model (Top 12 Features).</p>
+                            <div id="chart-feature-importance" style="width: 100%; height: 350px;"></div>
+                        </div>
+
+                        <!-- Confusion Matrix -->
+                        <div class="card card-dark flex-col">
+                            <h3>CONFUSION MATRIX</h3>
+                            <p class="section-desc text-muted mb-4">Test set prediction breakdown (Actual vs Predicted Classes).</p>
+                            
+                            <div class="confusion-matrix-wrapper flex-1 flex-center">
+                                <div class="cm-grid">
+                                    <div class="cm-label-corner"></div>
+                                    <div class="cm-header-label">PRED BENIGN</div>
+                                    <div class="cm-header-label">PRED FRAUD</div>
+                                    
+                                    <div class="cm-row-label">ACTUAL BENIGN</div>
+                                    <div class="cm-cell cell-tn" id="cm-tn">
+                                        <span class="cm-cell-val">--</span>
+                                        <span class="cm-cell-label">True Negative (TN)</span>
+                                    </div>
+                                    <div class="cm-cell cell-fp" id="cm-fp">
+                                        <span class="cm-cell-val">--</span>
+                                        <span class="cm-cell-label">False Positive (FP)</span>
+                                    </div>
+                                    
+                                    <div class="cm-row-label">ACTUAL FRAUD</div>
+                                    <div class="cm-cell cell-fn" id="cm-fn">
+                                        <span class="cm-cell-val">--</span>
+                                        <span class="cm-cell-label">False Negative (FN)</span>
+                                    </div>
+                                    <div class="cm-cell cell-tp" id="cm-tp">
+                                        <span class="cm-cell-val">--</span>
+                                        <span class="cm-cell-label">True Positive (TP)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: Transaction Log Inspector -->
+            <section id="inspector-tab" class="tab-content">
+                <div class="inspector-layout">
+                    <div class="inspector-toolbar">
+                        <div class="toolbar-left">
+                            <h2>TRANSACTION HISTORICAL RECORD LOG</h2>
+                            <p class="section-desc text-muted">Review, search, and audit transaction records classified by Sentinel.</p>
+                        </div>
+                        <div class="toolbar-filters flex-center gap-3">
+                            <div class="filter-group">
+                                <label for="filter-category" class="text-xs">Category</label>
+                                <select id="filter-category" class="filter-select">
+                                    <option value="All">All Categories</option>
+                                    <option value="Retail & Shopping">Retail & Shopping</option>
+                                    <option value="Food & Dining">Food & Dining</option>
+                                    <option value="Travel & Transport">Travel & Transport</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Cash & P2P Transfer">Cash & P2P Transfer</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="filter-risk" class="text-xs">Risk Level</label>
+                                <select id="filter-risk" class="filter-select">
+                                    <option value="All">All Risks</option>
+                                    <option value="Low">Low Risk</option>
+                                    <option value="Medium">Medium Risk</option>
+                                    <option value="High">High Risk</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Table Area -->
+                    <div class="table-container card-dark">
+                        <div class="table-wrapper scrollable">
+                            <table class="data-table" id="transaction-data-table">
+                                <thead>
+                                    <tr>
+                                        <th>TRANSACTION ID</th>
+                                        <th>TIMESTAMP</th>
+                                        <th>MERCHANT</th>
+                                        <th>CATEGORY</th>
+                                        <th>AMOUNT</th>
+                                        <th>RISK SCORE</th>
+                                        <th>STATUS</th>
+                                        <th class="text-center">ACTION</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transaction-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="table-pagination flex-between">
+                            <span class="text-sm text-muted font-mono" id="pagination-info">Showing 0-0 of 0 entries</span>
+                            <div class="pagination-buttons flex-center gap-2">
+                                <button id="btn-page-prev" class="btn btn-secondary btn-icon" disabled>
+                                    <i data-lucide="chevron-left" class="icon-sm"></i>
+                                </button>
+                                <button id="btn-page-next" class="btn btn-secondary btn-icon" disabled>
+                                    <i data-lucide="chevron-right" class="icon-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Slide-out Investigation Side Drawer -->
+    <div id="investigation-drawer" class="drawer-overlay">
+        <div class="drawer-content card card-dark flex-col">
+            <div class="drawer-header flex-between border-b pb-3 mb-4">
+                <div class="flex-center gap-2">
+                    <i data-lucide="zoom-in" class="text-accent-blue"></i>
+                    <h2>Audit Investigation Panel</h2>
+                </div>
+                <button class="btn-close-drawer btn-icon-ghost">
+                    <i data-lucide="x" class="icon-md"></i>
+                </button>
+            </div>
+            
+            <div class="drawer-body flex-1 scrollable pr-2">
+                <!-- Transaction Core Metadata Card -->
+                <div class="drawer-info-block">
+                    <h3 class="text-muted text-xs uppercase tracking-wider mb-2">Core Audit Context</h3>
+                    <div class="info-grid bg-dark-layer p-3 rounded-lg">
+                        <div class="info-row"><span class="lbl">ID:</span><span class="val font-mono" id="audit-id">--</span></div>
+                        <div class="info-row"><span class="lbl">Timestamp:</span><span class="val" id="audit-timestamp">--</span></div>
+                        <div class="info-row"><span class="lbl">Amount:</span><span class="val text-lg font-bold" id="audit-amount">--</span></div>
+                        <div class="info-row"><span class="lbl">Merchant:</span><span class="val" id="audit-merchant">--</span></div>
+                        <div class="info-row"><span class="lbl">Category:</span><span class="val" id="audit-category">--</span></div>
+                    </div>
+                </div>
+
+                <!-- Account & Card Details -->
+                <div class="drawer-info-block mt-4">
+                    <h3 class="text-muted text-xs uppercase tracking-wider mb-2">Payment Details</h3>
+                    <div class="info-grid bg-dark-layer p-3 rounded-lg">
+                        <div class="info-row"><span class="lbl">Account Reference:</span><span class="val font-mono" id="audit-cardholder">--</span></div>
+                        <div class="info-row"><span class="lbl">Payment Method:</span><span class="val" id="audit-card">--</span></div>
+                        <div class="info-row"><span class="lbl">Resolution Status:</span><span class="val font-semibold text-accent-yellow" id="audit-status">--</span></div>
+                    </div>
+                </div>
+
+                <!-- ML Analysis Score Section -->
+                <div class="drawer-info-block mt-4">
+                    <h3 class="text-muted text-xs uppercase tracking-wider mb-2">ML Engine Diagnosis</h3>
+                    <div class="bg-dark-layer p-3 rounded-lg flex-col items-center">
+                        <div class="gauge-percentage font-mono text-accent-red" id="audit-fraud-prob">0.00%</div>
+                        <span class="text-xs text-muted mt-1">PROBABILITY OF FRAUD</span>
+                        <div class="risk-badge mt-2" id="audit-risk-level">HIGH RISK</div>
+                    </div>
+                </div>
+
+                <!-- Top Contributions List -->
+                <div class="drawer-info-block mt-4">
+                    <h3 class="text-muted text-xs uppercase tracking-wider mb-2">Top Positive/Negative Influences</h3>
+                    <div class="flex-col gap-2 mt-2" id="audit-contributor-list">
+                        <!-- Contributors dynamic list -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="drawer-footer border-t pt-4 mt-4 flex gap-3">
+                <button id="btn-audit-approve" class="btn btn-success flex-1 flex-center gap-2">
+                    <i data-lucide="check" class="icon-sm"></i>
+                    <span>Approve Transaction</span>
+                </button>
+                <button id="btn-audit-reject" class="btn btn-danger flex-1 flex-center gap-2">
+                    <i data-lucide="x" class="icon-sm"></i>
+                    <span>Reject / Flag Fraud</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
