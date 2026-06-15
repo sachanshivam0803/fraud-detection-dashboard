@@ -1,0 +1,9 @@
+# Render Blueprint configuration for automated deployment
+services:
+  - type: web
+    name: fraud-detection-system
+    env: docker
+    plan: free # Free tier. If TensorFlow crashes due to memory limits, upgrade to 'starter'
+    region: oregon
+    branch: main
+    numInstances: 1
